@@ -1,0 +1,40 @@
+run_name: synthetic-web-baseline
+seed: 7
+device: auto
+model:
+  hidden_dim: 48
+  depth: 2
+  num_heads: 4
+  dropout: 0.0
+  modalities: ["text", "audio", "video"]
+  output_dim: 64
+  num_subjects: 3
+  hrf_offset_seconds: 2.0
+  feature_hz: 2.0
+  target_hz: 1.0
+synthetic:
+  num_subjects: 3
+  num_train_samples: 36
+  num_val_samples: 12
+  segment_seconds: 12.0
+  feature_hz: 2.0
+  target_hz: 1.0
+  feature_dims:
+    text: 12
+    audio: 10
+    video: 14
+  num_layers:
+    text: 2
+    audio: 2
+    video: 2
+  noise_std: 0.01
+  target_mapping: linear_subject
+  upload_metadata_uri: ""
+training:
+  epochs: 18
+  batch_size: 6
+  learning_rate: 0.16
+  log_every: 1
+artifacts:
+  runs_dir: runs
+  run_id: ""

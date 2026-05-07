@@ -1,0 +1,15 @@
+.agents
+.docs/
+.next/
+next-dev.log
+tsconfig.tsbuildinfo
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+dist/
+build/
+runs/
+uploads/
+*.egg-info/
