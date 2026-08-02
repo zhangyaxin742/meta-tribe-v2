@@ -50,12 +50,18 @@ export function safeRunDir(runId: string) {
  * detail the error allowlist exists to withhold.
  */
 export const RUN_ARTIFACTS = [
+  // Synthetic pipeline.
   "config.resolved.yaml",
   "metrics.jsonl",
   "summary.json",
   "eval_summary.json",
   "checkpoints/final.pt",
-  "predictions/synthetic_eval.npz"
+  "predictions/synthetic_eval.npz",
+  // Worker-owned backends. predictions.f32 is served by its own range-capable
+  // route instead, since the renderer fetches it a timestep at a time.
+  "manifest.json",
+  "progress.jsonl",
+  "predictions.npz"
 ] as const;
 
 export type RunArtifactName = (typeof RUN_ARTIFACTS)[number];

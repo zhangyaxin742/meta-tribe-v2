@@ -2,8 +2,9 @@ import { apiError, internalError } from "@/lib/apiResponse";
 import { ensureLocalDirs, makeId } from "@/lib/localStore";
 import { launchSyntheticRun } from "@/lib/runLauncher";
 import { readRuns } from "@/lib/runReader";
-import { parseRunOverrides } from "@/lib/runOverrides";
+import { isWorkerBackend, parseRunRequest } from "@/lib/runRequest";
 import { readUpload } from "@/lib/uploads";
+import { launchWorkerRun } from "@/lib/workerLauncher";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -20,24 +21,38 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const payload = (await request.json()) as {
-      upload_id?: unknown;
-      overrides?: unknown;
-    };
+    const payload = (await request.json()) as Record<string, unknown>;
     if (typeof payload.upload_id !== "string" || !payload.upload_id) {
       return apiError("upload_id_required");
     }
-    const overrides = parseRunOverrides(payload.overrides);
-    if (!overrides.ok) return apiError("invalid_overrides");
+
+    const parsed = parseRunRequest(payload);
+    if (!parsed.ok) {
+      if (parsed.code === "invalid_backend") return apiError("invalid_backend");
+      if (parsed.code === "license_required") return apiError("license_required");
+      return apiError("invalid_overrides");
+    }
 
     const upload = await readUpload(payload.upload_id);
     if (!upload) return apiError("upload_not_found");
 
     await ensureLocalDirs();
     const runId = makeId("run");
-    const result = await launchSyntheticRun(runId, upload, overrides.value);
+    const backend = parsed.value.backend;
+
+    // Worker-owned backends produce cortical predictions and go through the
+    // queue. The synthetic path keeps its own CLI: its output is 64 arbitrary
+    // channels with no anatomy, so it has no manifest to publish.
+    const result = isWorkerBackend(backend)
+      ? await launchWorkerRun(runId, upload, parsed.value)
+      : await launchSyntheticRun(
+          runId,
+          upload,
+          parsed.value.backend === "synthetic" ? parsed.value.overrides : ({} as never)
+        );
+
     return NextResponse.json(
-      { run_id: result.runId, status: result.status, data_source: "synthetic" },
+      { run_id: result.runId, status: result.status, backend },
       { status: 202 }
     );
   } catch (error) {

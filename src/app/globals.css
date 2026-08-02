@@ -251,6 +251,51 @@ th {
   background: #fbfcfb;
 }
 
+.backend-choice {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.backend-choice legend {
+  padding: 0 6px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.backend {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.backend.selected {
+  background: rgba(23, 107, 93, 0.08);
+}
+
+.backend > span {
+  display: block;
+}
+
+.backend .muted {
+  display: block;
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+
+.checkbox {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 0.9rem;
+}
+
 .artifact-list {
   display: grid;
   gap: 8px;

@@ -5,6 +5,24 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { errorMessage } from "@/lib/clientError";
 import { OVERRIDE_BOUNDS } from "@/lib/runOverrides";
+import { BACKENDS, FIXTURE_TIMESTEPS, type BackendName } from "@/lib/runRequest";
+
+const BACKEND_LABELS: Record<BackendName, { title: string; blurb: string }> = {
+  synthetic: {
+    title: "Synthetic baseline",
+    blurb: "Plumbing check only. 64 arbitrary channels with no anatomy behind them."
+  },
+  visualization_fixture: {
+    title: "Visualization fixture",
+    blurb:
+      "Deterministic fsaverage5-indexed values for testing the renderer. No model is run."
+  },
+  official: {
+    title: "Official TRIBE v2",
+    blurb:
+      "Predicted average-subject cortical response. Needs a CUDA host; CC BY-NC 4.0, non-commercial."
+  }
+};
 
 type Upload = {
   upload_id: string;
@@ -39,6 +57,9 @@ export default function DashboardPage() {
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
   const [selectedUploadId, setSelectedUploadId] = useState("");
+  const [backend, setBackend] = useState<BackendName>("synthetic");
+  const [timesteps, setTimesteps] = useState<number>(FIXTURE_TIMESTEPS.default);
+  const [licenseAcknowledged, setLicenseAcknowledged] = useState(false);
   const [hiddenDim, setHiddenDim] = useState<number>(OVERRIDE_BOUNDS.hidden_dim.default);
   const [outputDim, setOutputDim] = useState<number>(OVERRIDE_BOUNDS.output_dim.default);
   const [epochs, setEpochs] = useState<number>(OVERRIDE_BOUNDS.epochs.default);
@@ -109,17 +130,22 @@ export default function DashboardPage() {
     setMessage("");
     setBusy(true);
     try {
+      // Each backend accepts a disjoint set of fields. Official inference
+      // loads a pretrained checkpoint, so sending training controls there
+      // would describe a job that does not exist.
+      const body: Record<string, unknown> = { upload_id: selectedUploadId, backend };
+      if (backend === "synthetic") {
+        body.overrides = { hidden_dim: hiddenDim, output_dim: outputDim, epochs };
+      } else if (backend === "visualization_fixture") {
+        body.timesteps = timesteps;
+      } else {
+        body.license_acknowledged = licenseAcknowledged;
+      }
+
       const response = await fetch("/api/runs", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          upload_id: selectedUploadId,
-          overrides: {
-            hidden_dim: hiddenDim,
-            output_dim: outputDim,
-            epochs
-          }
-        })
+        body: JSON.stringify(body)
       });
       const data = await response.json();
       if (!response.ok) throw new Error(errorMessage(data, "Run could not start."));
@@ -171,7 +197,25 @@ export default function DashboardPage() {
           </section>
 
           <section className="panel">
-            <h2>Launch synthetic run</h2>
+            <h2>Launch run</h2>
+            <fieldset className="backend-choice">
+              <legend>Backend</legend>
+              {BACKENDS.map((name) => (
+                <label key={name} className={backend === name ? "backend selected" : "backend"}>
+                  <input
+                    type="radio"
+                    name="backend"
+                    value={name}
+                    checked={backend === name}
+                    onChange={() => setBackend(name)}
+                  />
+                  <span>
+                    <strong>{BACKEND_LABELS[name].title}</strong>
+                    <span className="muted">{BACKEND_LABELS[name].blurb}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
             <div className="form-row">
               <label htmlFor="upload">Upload</label>
               <select
@@ -187,6 +231,41 @@ export default function DashboardPage() {
                 ))}
               </select>
             </div>
+            {backend === "visualization_fixture" ? (
+              <div className="form-row">
+                <label htmlFor="timesteps">Timesteps</label>
+                <input
+                  id="timesteps"
+                  min={FIXTURE_TIMESTEPS.min}
+                  max={FIXTURE_TIMESTEPS.max}
+                  type="number"
+                  value={timesteps}
+                  onChange={(event) => setTimesteps(Number(event.target.value))}
+                />
+              </div>
+            ) : null}
+
+            {backend === "official" ? (
+              <div className="form-row">
+                <label htmlFor="license">Licence</label>
+                <label className="checkbox">
+                  <input
+                    id="license"
+                    type="checkbox"
+                    checked={licenseAcknowledged}
+                    onChange={(event) => setLicenseAcknowledged(event.target.checked)}
+                  />
+                  <span>
+                    I will use this for non-commercial purposes only, under CC BY-NC 4.0.
+                  </span>
+                </label>
+              </div>
+            ) : null}
+
+            {/* Training controls belong to the synthetic pipeline alone.
+                Loading a pretrained checkpoint is not a configurable job. */}
+            {backend === "synthetic" ? (
+              <>
             <div className="form-row">
               <label htmlFor="hidden">Hidden dimension</label>
               <input
@@ -223,7 +302,13 @@ export default function DashboardPage() {
                 onChange={(event) => setEpochs(Number(event.target.value))}
               />
             </div>
-            <button className="button" disabled={busy || !selectedUpload} onClick={startRun}>
+              </>
+            ) : null}
+            <button
+              className="button"
+              disabled={busy || !selectedUpload || (backend === "official" && !licenseAcknowledged)}
+              onClick={startRun}
+            >
               Start run
             </button>
           </section>

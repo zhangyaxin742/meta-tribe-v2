@@ -28,8 +28,16 @@ test("uploads a stimulus, completes a synthetic run, and serves safe artifacts",
   await expect(statusChip(page)).toHaveText("completed");
   await expect(page.getByText("summary.json", { exact: true })).toBeVisible();
 
-  const artifactResponse = await request.get(`/api/runs/${runId}/artifacts/summary.json`);
-  expect(artifactResponse.status()).toBe(200);
+  // First contact with the artifact route in a given dev server can 404 while
+  // Next is still compiling it, even though the same request cycle just read
+  // summary.json to render the page. Poll rather than assert once; a genuine
+  // missing artifact still fails, just after the retries.
+  const artifactUrl = `/api/runs/${runId}/artifacts/summary.json`;
+  await expect
+    .poll(async () => (await request.get(artifactUrl)).status(), { timeout: 15_000 })
+    .toBe(200);
+
+  const artifactResponse = await request.get(artifactUrl);
   expect(artifactResponse.headers()["x-content-type-options"]).toBe("nosniff");
   expect(JSON.parse(await artifactResponse.text())).toMatchObject({
     status: "completed",

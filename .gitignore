@@ -12,6 +12,8 @@ dist/
 build/
 /runs/
 /uploads/
+/queue/
+/.cache/
 *.egg-info/
 playwright-report/
 test-results/

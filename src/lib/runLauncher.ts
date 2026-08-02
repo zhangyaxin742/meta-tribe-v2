@@ -12,33 +12,11 @@ import {
   resolveSpawnDelayMs,
   type LaunchProfileName
 } from "./launchProfiles.ts";
-import { pathIsFile, ROOT_DIR, safeRunDir, writeJson } from "./localStore.ts";
+import { ROOT_DIR, safeRunDir, writeJson } from "./localStore.ts";
+import { pythonPathEnvironment, resolvePython } from "./pythonRuntime.ts";
 import type { RunOverrides } from "./runOverrides.ts";
 import { logServerError } from "./serverLog.ts";
 import type { UploadMetadata } from "./uploads.ts";
-
-function pythonPathEnvironment() {
-  const current = process.env.PYTHONPATH;
-  const sourcePath = path.join(ROOT_DIR, "src");
-  return current ? `${sourcePath}${path.delimiter}${current}` : sourcePath;
-}
-
-async function resolvePython() {
-  const override = process.env.BRAINENCODER_PYTHON;
-  if (override) {
-    // Fail loudly rather than spawning whatever the name resolves to on PATH.
-    if (!(await pathIsFile(override))) {
-      throw new Error("BRAINENCODER_PYTHON does not point at an existing file.");
-    }
-    return override;
-  }
-  const localPython = path.join(
-    ROOT_DIR,
-    ".venv",
-    process.platform === "win32" ? path.join("Scripts", "python.exe") : path.join("bin", "python")
-  );
-  return (await pathIsFile(localPython)) ? localPython : "python";
-}
 
 function startChild(
   writer: JobWriter,

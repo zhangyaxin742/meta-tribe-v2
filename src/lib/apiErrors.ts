@@ -12,6 +12,11 @@ export const API_ERRORS = {
     status: 400,
     message: "Run overrides must be whole numbers inside the documented range."
   },
+  invalid_backend: { status: 400, message: "Choose a supported inference backend." },
+  license_required: {
+    status: 400,
+    message: "Official inference requires acknowledging the non-commercial licence."
+  },
   invalid_run_id: { status: 400, message: "Run id is not valid." },
   invalid_upload_id: { status: 400, message: "Upload id is not valid." },
   invalid_artifact_path: { status: 400, message: "Artifact path is not valid." },
@@ -32,7 +37,8 @@ export const API_ERRORS = {
   run_process_error: { status: 500, message: "The run process could not be started." },
   run_exited_nonzero: { status: 500, message: "The run process exited before completing." },
   upload_failed: { status: 500, message: "Upload could not be stored." },
-  artifact_read_failed: { status: 500, message: "Artifact could not be read." }
+  artifact_read_failed: { status: 500, message: "Artifact could not be read." },
+  readiness_failed: { status: 500, message: "Readiness could not be checked." }
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;
