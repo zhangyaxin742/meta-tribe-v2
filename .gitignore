@@ -10,6 +10,8 @@ __pycache__/
 .venv/
 dist/
 build/
-runs/
-uploads/
+/runs/
+/uploads/
 *.egg-info/
+playwright-report/
+test-results/
