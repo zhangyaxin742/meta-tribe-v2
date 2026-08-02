@@ -1,9 +1,9 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-export const ROOT_DIR = process.cwd();
-export const UPLOADS_DIR = path.join(ROOT_DIR, "uploads");
-export const RUNS_DIR = path.join(ROOT_DIR, "runs");
+export const ROOT_DIR = path.resolve(/*turbopackIgnore: true*/ process.cwd());
+export const UPLOADS_DIR = path.join(/*turbopackIgnore: true*/ ROOT_DIR, "uploads");
+export const RUNS_DIR = path.join(/*turbopackIgnore: true*/ ROOT_DIR, "runs");
 
 export type JsonObject = Record<string, unknown>;
 
@@ -50,7 +50,29 @@ export async function readJson<T = JsonObject>(filePath: string): Promise<T | nu
 }
 
 export async function writeJson(filePath: string, payload: unknown) {
-  await fs.writeFile(filePath, JSON.stringify(payload, null, 2), "utf-8");
+  const temporaryPath = `${filePath}.${process.pid}.tmp`;
+  await fs.writeFile(temporaryPath, JSON.stringify(payload, null, 2), "utf-8");
+  await fs.rename(temporaryPath, filePath);
+}
+
+export async function pathIsFile(filePath: string) {
+  try {
+    return (await fs.stat(filePath)).isFile();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return false;
+    throw error;
+  }
+}
+
+export async function pathIsDirectory(dirPath: string) {
+  try {
+    return (await fs.stat(dirPath)).isDirectory();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return false;
+    throw error;
+  }
 }
 
 export async function listDirectoryNames(dirPath: string) {
