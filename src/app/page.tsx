@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
+import { errorMessage } from "@/lib/apiResponse";
+
 type Upload = {
   upload_id: string;
   original_name: string;
@@ -55,6 +57,8 @@ export default function DashboardPage() {
     ]);
     const uploadData = await uploadResponse.json();
     const runData = await runResponse.json();
+    if (!uploadResponse.ok) throw new Error(errorMessage(uploadData, "Uploads could not be read."));
+    if (!runResponse.ok) throw new Error(errorMessage(runData, "Runs could not be read."));
     setUploads(uploadData.uploads ?? []);
     setRuns(runData.runs ?? []);
     if (!selectedUploadId && uploadData.uploads?.length) {
@@ -83,7 +87,7 @@ export default function DashboardPage() {
         body: formData
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Upload failed.");
+      if (!response.ok) throw new Error(errorMessage(data, "Upload failed."));
       setMessage(`Uploaded ${data.upload.original_name}. Synthetic placeholder features will be used.`);
       setSelectedUploadId(data.upload.upload_id);
       form.reset();
@@ -117,7 +121,7 @@ export default function DashboardPage() {
         })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Run could not start.");
+      if (!response.ok) throw new Error(errorMessage(data, "Run could not start."));
       setMessage(`Started run ${data.run_id}.`);
       await refresh();
     } catch (err) {

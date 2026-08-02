@@ -276,6 +276,40 @@ th {
   padding: 12px;
 }
 
+.section-gap {
+  margin-top: 18px;
+}
+
+.detail-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.definition-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.definition-grid div {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.definition-grid dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.definition-grid dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 820px) {
   .shell {
     padding: 18px;
@@ -288,6 +322,10 @@ th {
   }
 
   .metric-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .definition-grid {
     grid-template-columns: 1fr;
   }
 }
