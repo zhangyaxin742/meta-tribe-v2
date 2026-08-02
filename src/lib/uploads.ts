@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { UnsupportedUploadError } from "./apiErrors";
 import {
   listDirectoryNames,
   pathIsFile,
@@ -40,9 +41,7 @@ export function classifyUpload(filename: string) {
   const extension = path.extname(filename).toLowerCase();
   const mediaType = MEDIA_TYPES[extension as keyof typeof MEDIA_TYPES];
   if (!mediaType) {
-    throw new Error(
-      `Unsupported file type. Use ${Object.keys(MEDIA_TYPES).join(", ")}.`
-    );
+    throw new UnsupportedUploadError();
   }
   return { extension, mediaType };
 }

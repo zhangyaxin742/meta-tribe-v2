@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
-import { errorMessage } from "@/lib/apiResponse";
+import { errorMessage } from "@/lib/clientError";
 
 type Upload = {
   upload_id: string;

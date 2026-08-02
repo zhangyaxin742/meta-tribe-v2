@@ -1,7 +1,7 @@
 import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
 
-import { jsonError } from "@/lib/apiResponse";
+import { apiError, internalError } from "@/lib/apiResponse";
 import { safeArtifactPath } from "@/lib/localStore";
 
 export const runtime = "nodejs";
@@ -26,10 +26,10 @@ function fileStream(filePath: string) {
 export async function GET(_request: Request, context: Context) {
   try {
     const { run_id: runId, artifact } = await context.params;
-    if (!artifact.length) return jsonError(404, "artifact_not_found", "Artifact not found.");
+    if (!artifact.length) return apiError("artifact_not_found");
     const filePath = safeArtifactPath(runId, artifact);
     const stat = await fs.stat(filePath);
-    if (!stat.isFile()) return jsonError(404, "artifact_not_found", "Artifact not found.");
+    if (!stat.isFile()) return apiError("artifact_not_found");
     const filename = path.basename(filePath).replaceAll('"', "");
     return new Response(fileStream(filePath), {
       headers: {
@@ -41,10 +41,8 @@ export async function GET(_request: Request, context: Context) {
       }
     });
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT") return jsonError(404, "artifact_not_found", "Artifact not found.");
-    const message = error instanceof Error ? error.message : "Could not read artifact.";
-    const invalid = message.includes("escapes run directory") || message.startsWith("Invalid run id");
-    return jsonError(invalid ? 400 : 500, invalid ? "invalid_artifact_path" : "artifact_read_failed", message);
+    const errno = (error as NodeJS.ErrnoException).code;
+    if (errno === "ENOENT" || errno === "ENOTDIR") return apiError("artifact_not_found");
+    return internalError("artifact_read_failed", error, "GET /api/runs/[run_id]/artifacts");
   }
 }

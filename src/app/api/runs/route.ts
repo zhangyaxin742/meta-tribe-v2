@@ -1,4 +1,4 @@
-import { jsonError } from "@/lib/apiResponse";
+import { apiError, internalError } from "@/lib/apiResponse";
 import { ensureLocalDirs, makeId } from "@/lib/localStore";
 import { launchSyntheticRun, type RunOverrides } from "@/lib/runLauncher";
 import { readRuns } from "@/lib/runReader";
@@ -13,7 +13,7 @@ export async function GET() {
     await ensureLocalDirs();
     return NextResponse.json({ runs: await readRuns() });
   } catch (error) {
-    return jsonError(500, "runs_read_failed", `Could not read runs: ${String(error)}`);
+    return internalError("runs_read_failed", error, "GET /api/runs");
   }
 }
 
@@ -24,10 +24,10 @@ export async function POST(request: Request) {
       overrides?: unknown;
     };
     if (typeof payload.upload_id !== "string" || !payload.upload_id) {
-      return jsonError(400, "upload_id_required", "A valid upload_id is required.");
+      return apiError("upload_id_required");
     }
     const upload = await readUpload(payload.upload_id);
-    if (!upload) return jsonError(404, "upload_not_found", "Upload not found.");
+    if (!upload) return apiError("upload_not_found");
     const overrides =
       payload.overrides && typeof payload.overrides === "object"
         ? (payload.overrides as RunOverrides)
@@ -40,10 +40,7 @@ export async function POST(request: Request) {
       { status: 202 }
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Run could not start.";
-    if (error instanceof SyntaxError) {
-      return jsonError(400, "invalid_json", "Request body must be valid JSON.");
-    }
-    return jsonError(500, "run_start_failed", message);
+    if (error instanceof SyntaxError) return apiError("invalid_json");
+    return internalError("run_start_failed", error, "POST /api/runs");
   }
 }

@@ -1,4 +1,4 @@
-import { jsonError } from "@/lib/apiResponse";
+import { apiError, internalError } from "@/lib/apiResponse";
 import { pathIsDirectory, safeRunDir } from "@/lib/localStore";
 import { readRun } from "@/lib/runReader";
 import { NextResponse } from "next/server";
@@ -13,12 +13,10 @@ export async function GET(_request: Request, context: Context) {
     const { run_id: runId } = await context.params;
     const runDir = safeRunDir(runId);
     if (!(await pathIsDirectory(runDir))) {
-      return jsonError(404, "run_not_found", "Run not found.");
+      return apiError("run_not_found");
     }
     return NextResponse.json({ run: await readRun(runId) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not read run.";
-    const status = message.startsWith("Invalid run id") ? 400 : 500;
-    return jsonError(status, status === 400 ? "invalid_run_id" : "run_read_failed", message);
+    return internalError("run_read_failed", error, "GET /api/runs/[run_id]");
   }
 }

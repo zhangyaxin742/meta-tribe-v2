@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { errorMessage } from "@/lib/apiResponse";
+import { errorMessage } from "@/lib/clientError";
 
 type Metric = {
   epoch?: number;

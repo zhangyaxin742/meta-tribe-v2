@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { jsonError } from "@/lib/apiResponse";
+import { apiError, internalError } from "@/lib/apiResponse";
 import { ensureLocalDirs, makeId, safeUploadDir, writeJson } from "@/lib/localStore";
 import {
   classifyUpload,
@@ -20,7 +20,7 @@ export async function GET() {
     await ensureLocalDirs();
     return NextResponse.json({ uploads: await readUploads() });
   } catch (error) {
-    return jsonError(500, "uploads_read_failed", `Could not read uploads: ${String(error)}`);
+    return internalError("uploads_read_failed", error, "GET /api/uploads");
   }
 }
 
@@ -30,13 +30,13 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const entry = formData.get("file");
     if (!(entry instanceof File)) {
-      return jsonError(400, "file_required", "Choose one file to upload.");
+      return apiError("file_required");
     }
     if (entry.size === 0) {
-      return jsonError(400, "file_empty", "The selected file is empty.");
+      return apiError("file_empty");
     }
     if (entry.size > MAX_UPLOAD_BYTES) {
-      return jsonError(413, "file_too_large", "Uploads must be 100 MB or smaller.");
+      return apiError("file_too_large");
     }
     const { extension, mediaType } = classifyUpload(entry.name);
     await ensureLocalDirs();
@@ -62,8 +62,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ upload: metadata }, { status: 201 });
   } catch (error) {
     if (uploadId) await removeIncompleteUpload(uploadId).catch(() => undefined);
-    const message = error instanceof Error ? error.message : "Upload failed.";
-    const status = message.startsWith("Unsupported file type") ? 415 : 500;
-    return jsonError(status, status === 415 ? "unsupported_file_type" : "upload_failed", message);
+    return internalError("upload_failed", error, "POST /api/uploads");
   }
 }

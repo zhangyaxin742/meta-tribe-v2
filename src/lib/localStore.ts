@@ -1,6 +1,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { UnsafePathError } from "./apiErrors";
+
 export const ROOT_DIR = path.resolve(/*turbopackIgnore: true*/ process.cwd());
 export const UPLOADS_DIR = path.join(/*turbopackIgnore: true*/ ROOT_DIR, "uploads");
 export const RUNS_DIR = path.join(/*turbopackIgnore: true*/ ROOT_DIR, "runs");
@@ -12,19 +14,19 @@ export async function ensureLocalDirs() {
   await fs.mkdir(RUNS_DIR, { recursive: true });
 }
 
-export function assertSafeId(value: string, label: string) {
+export function assertSafeId(value: string, code: "invalid_run_id" | "invalid_upload_id") {
   if (!/^[a-zA-Z0-9_-]+$/.test(value)) {
-    throw new Error(`Invalid ${label}.`);
+    throw new UnsafePathError(code);
   }
 }
 
 export function safeUploadDir(uploadId: string) {
-  assertSafeId(uploadId, "upload id");
+  assertSafeId(uploadId, "invalid_upload_id");
   return path.join(UPLOADS_DIR, uploadId);
 }
 
 export function safeRunDir(runId: string) {
-  assertSafeId(runId, "run id");
+  assertSafeId(runId, "invalid_run_id");
   return path.join(RUNS_DIR, runId);
 }
 
@@ -33,7 +35,7 @@ export function safeArtifactPath(runId: string, artifactPath: string[]) {
   const joined = path.resolve(base, ...artifactPath);
   const resolvedBase = path.resolve(base);
   if (joined !== resolvedBase && !joined.startsWith(resolvedBase + path.sep)) {
-    throw new Error("Artifact path escapes run directory.");
+    throw new UnsafePathError("invalid_artifact_path");
   }
   return joined;
 }
