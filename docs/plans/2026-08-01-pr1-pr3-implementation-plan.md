@@ -195,6 +195,47 @@ changes in the planning commit.
 - Python tests, typecheck, production build, and all browser tests pass.
 - PR 3 changes are split into reviewable conventional commits.
 
+## Deviations recorded during implementation
+
+Logged as required by the last stop condition below.
+
+1. **Step 5.3, queue claim protocol.** The planned rename-based claim - unique
+   destination per worker, source name as the lock - is not sound on Windows.
+   Two concurrent `os.rename` calls from the same source both returned success,
+   and a 24-entry queue drained by 6 threads produced 65 claims. The mutex is
+   now `os.open(..., O_CREAT | O_EXCL)` on a per-run claim file, which is
+   atomic on both platforms. See `docs/decisions/001-file-backed-inference-queue.md`.
+
+2. **Step 2.2, runtime directory resolution.** No `ROOT_DIR` environment
+   override was added. The e2e harness already sets `cwd`, so it bought
+   nothing, and an env-controlled filesystem root feeding the artifact route is
+   a larger surface than the problem. Overridability lives on the launcher
+   instead. The whole-project trace warning was fixed by joining
+   `process.cwd()` to a literal subfolder in one expression plus
+   `outputFileTracingRoot`; the pre-existing `turbopackIgnore` pragmas were
+   inert, since that pragma applies to dynamic `import()`.
+
+3. **Step 2.5, "preserve atomic job-state writes".** They were neither
+   concurrency-safe nor monotonic, so this became a fix rather than a
+   preservation. See the c6 commit message.
+
+4. **Step 3.2, observable pending.** Not achievable with an in-request spawn,
+   so the spawn is deferred to `setImmediate` and the route returns
+   `pending`. This also prefigures the PR 2 queue.
+
+5. **Step 4.3 / artifact naming.** `checkpoints/final.pt` remains an
+   uncompressed npz under a `.pt` name in the synthetic pipeline. Not renamed:
+   it is fixture output, and the compressed-npz requirement is satisfied by
+   `tribe_inference.serialization` for the artifacts that matter.
+
+6. **Step 7.4, fixture labelling.** Added `visualization_fixture` as a third
+   backend value rather than overloading `synthetic`, so nothing downstream can
+   confuse a rendering fixture with model output.
+
+7. **Step 2.3, artifact exposure.** Extended beyond error messages: the
+   artifact route served any file under a run directory, so `launch-config.json`
+   and `stderr.log` leaked host paths and tracebacks. Now allowlisted.
+
 ## Stop conditions
 
 - Stop before claiming PR 2 complete if the external real-model gate has not passed.
