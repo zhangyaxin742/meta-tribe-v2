@@ -6,13 +6,8 @@ import { spawn } from "node:child_process";
 import { makeSyntheticConfig } from "./configFactory";
 import { createJobWriter } from "./jobState";
 import { pathIsFile, ROOT_DIR, safeRunDir, writeJson } from "./localStore";
+import type { RunOverrides } from "./runOverrides";
 import type { UploadMetadata } from "./uploads";
-
-export type RunOverrides = {
-  hidden_dim?: number;
-  output_dim?: number;
-  epochs?: number;
-};
 
 function pythonPathEnvironment() {
   const current = process.env.PYTHONPATH;

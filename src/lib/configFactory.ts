@@ -1,23 +1,14 @@
 import path from "node:path";
 
 import { RUNS_DIR } from "./localStore";
+import { NUM_HEADS, type RunOverrides } from "./runOverrides";
 
-type Overrides = {
-  hidden_dim?: number;
-  output_dim?: number;
-  epochs?: number;
-};
-
-function numberOrDefault(value: unknown, fallback: number, min: number, max: number) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(max, Math.max(min, Math.trunc(parsed)));
-}
-
-export function makeSyntheticConfig(runId: string, uploadMetadataPath: string, overrides: Overrides) {
-  const hiddenDim = numberOrDefault(overrides.hidden_dim, 48, 12, 192);
-  const outputDim = numberOrDefault(overrides.output_dim, 64, 8, 512);
-  const epochs = numberOrDefault(overrides.epochs, 18, 2, 60);
+export function makeSyntheticConfig(
+  runId: string,
+  uploadMetadataPath: string,
+  overrides: RunOverrides
+) {
+  const { hidden_dim: hiddenDim, output_dim: outputDim, epochs } = overrides;
   return {
     run_name: `web-synthetic-${runId}`,
     seed: 7,
@@ -25,7 +16,7 @@ export function makeSyntheticConfig(runId: string, uploadMetadataPath: string, o
     model: {
       hidden_dim: hiddenDim,
       depth: 2,
-      num_heads: 4,
+      num_heads: NUM_HEADS,
       dropout: 0.0,
       modalities: ["text", "audio", "video"],
       output_dim: outputDim,

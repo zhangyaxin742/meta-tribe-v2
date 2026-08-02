@@ -1,7 +1,8 @@
 import { apiError, internalError } from "@/lib/apiResponse";
 import { ensureLocalDirs, makeId } from "@/lib/localStore";
-import { launchSyntheticRun, type RunOverrides } from "@/lib/runLauncher";
+import { launchSyntheticRun } from "@/lib/runLauncher";
 import { readRuns } from "@/lib/runReader";
+import { parseRunOverrides } from "@/lib/runOverrides";
 import { readUpload } from "@/lib/uploads";
 import { NextResponse } from "next/server";
 
@@ -26,15 +27,15 @@ export async function POST(request: Request) {
     if (typeof payload.upload_id !== "string" || !payload.upload_id) {
       return apiError("upload_id_required");
     }
+    const overrides = parseRunOverrides(payload.overrides);
+    if (!overrides.ok) return apiError("invalid_overrides");
+
     const upload = await readUpload(payload.upload_id);
     if (!upload) return apiError("upload_not_found");
-    const overrides =
-      payload.overrides && typeof payload.overrides === "object"
-        ? (payload.overrides as RunOverrides)
-        : {};
+
     await ensureLocalDirs();
     const runId = makeId("run");
-    const result = await launchSyntheticRun(runId, upload, overrides);
+    const result = await launchSyntheticRun(runId, upload, overrides.value);
     return NextResponse.json(
       { run_id: result.runId, status: result.status, data_source: "synthetic" },
       { status: 202 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { errorMessage } from "@/lib/clientError";
+import { OVERRIDE_BOUNDS } from "@/lib/runOverrides";
 
 type Upload = {
   upload_id: string;
@@ -38,9 +39,9 @@ export default function DashboardPage() {
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
   const [selectedUploadId, setSelectedUploadId] = useState("");
-  const [hiddenDim, setHiddenDim] = useState(48);
-  const [outputDim, setOutputDim] = useState(64);
-  const [epochs, setEpochs] = useState(18);
+  const [hiddenDim, setHiddenDim] = useState<number>(OVERRIDE_BOUNDS.hidden_dim.default);
+  const [outputDim, setOutputDim] = useState<number>(OVERRIDE_BOUNDS.output_dim.default);
+  const [epochs, setEpochs] = useState<number>(OVERRIDE_BOUNDS.epochs.default);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -190,9 +191,9 @@ export default function DashboardPage() {
               <label htmlFor="hidden">Hidden dimension</label>
               <input
                 id="hidden"
-                min={12}
-                max={192}
-                step={4}
+                min={OVERRIDE_BOUNDS.hidden_dim.min}
+                max={OVERRIDE_BOUNDS.hidden_dim.max}
+                step={OVERRIDE_BOUNDS.hidden_dim.step}
                 type="number"
                 value={hiddenDim}
                 onChange={(event) => setHiddenDim(Number(event.target.value))}
@@ -202,9 +203,9 @@ export default function DashboardPage() {
               <label htmlFor="output">Synthetic output parcels</label>
               <input
                 id="output"
-                min={8}
-                max={512}
-                step={8}
+                min={OVERRIDE_BOUNDS.output_dim.min}
+                max={OVERRIDE_BOUNDS.output_dim.max}
+                step={OVERRIDE_BOUNDS.output_dim.step}
                 type="number"
                 value={outputDim}
                 onChange={(event) => setOutputDim(Number(event.target.value))}
@@ -214,8 +215,9 @@ export default function DashboardPage() {
               <label htmlFor="epochs">Epochs</label>
               <input
                 id="epochs"
-                min={2}
-                max={60}
+                min={OVERRIDE_BOUNDS.epochs.min}
+                max={OVERRIDE_BOUNDS.epochs.max}
+                step={OVERRIDE_BOUNDS.epochs.step}
                 type="number"
                 value={epochs}
                 onChange={(event) => setEpochs(Number(event.target.value))}
