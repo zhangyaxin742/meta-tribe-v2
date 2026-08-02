@@ -155,6 +155,29 @@ export async function readMetrics(runDir: string) {
   }
 }
 
+/**
+ * The most recent metrics row, parsing only that row.
+ *
+ * The list view renders live progress for in-flight runs but nothing else from
+ * the metrics file, so parsing every line of every run's log on each poll was
+ * pure waste.
+ */
+export async function readLastMetric(runDir: string): Promise<JsonObject | null> {
+  try {
+    const text = await fs.readFile(path.join(runDir, "metrics.jsonl"), "utf-8");
+    const lines = text.split(/\r?\n/);
+    for (let index = lines.length - 1; index >= 0; index -= 1) {
+      const line = lines[index].trim();
+      if (line) return JSON.parse(line) as JsonObject;
+    }
+    return null;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 export async function artifactManifest(runDir: string) {
   const artifacts = [];
   for (const name of RUN_ARTIFACTS) {
