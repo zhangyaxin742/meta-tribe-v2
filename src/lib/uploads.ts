@@ -10,7 +10,18 @@ import {
   UPLOADS_DIR
 } from "./localStore.ts";
 
-export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+const DEFAULT_MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+
+/**
+ * Upload ceiling. Overridable outside a production build so a browser test can
+ * exercise the 413 path with a few kilobytes instead of 100 MB.
+ */
+export function maxUploadBytes() {
+  if (process.env.NODE_ENV === "production") return DEFAULT_MAX_UPLOAD_BYTES;
+  const raw = Number(process.env.BRAINENCODER_MAX_UPLOAD_BYTES);
+  if (!Number.isInteger(raw) || raw <= 0) return DEFAULT_MAX_UPLOAD_BYTES;
+  return Math.min(raw, DEFAULT_MAX_UPLOAD_BYTES);
+}
 
 const MEDIA_TYPES = {
   ".txt": "text",

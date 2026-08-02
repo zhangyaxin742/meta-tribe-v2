@@ -5,7 +5,7 @@ import { apiError, internalError } from "@/lib/apiResponse";
 import { ensureLocalDirs, makeId, safeUploadDir, writeJson } from "@/lib/localStore";
 import {
   classifyUpload,
-  MAX_UPLOAD_BYTES,
+  maxUploadBytes,
   readUploads,
   removeIncompleteUpload,
   type UploadMetadata
@@ -26,7 +26,17 @@ export async function GET() {
 
 export async function POST(request: Request) {
   let uploadId = "";
+  const limit = maxUploadBytes();
   try {
+    // Reject before formData() buffers the whole body into memory: a multi
+    // gigabyte POST would otherwise exhaust the process before it could 413.
+    // Content-length is client-supplied, so the post-parse check below stays
+    // authoritative.
+    const declaredLength = Number(request.headers.get("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > limit) {
+      return apiError("file_too_large");
+    }
+
     const formData = await request.formData();
     const entry = formData.get("file");
     if (!(entry instanceof File)) {
@@ -35,7 +45,7 @@ export async function POST(request: Request) {
     if (entry.size === 0) {
       return apiError("file_empty");
     }
-    if (entry.size > MAX_UPLOAD_BYTES) {
+    if (entry.size > limit) {
       return apiError("file_too_large");
     }
     const { extension, mediaType } = classifyUpload(entry.name);
