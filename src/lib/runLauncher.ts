@@ -4,6 +4,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 
 import { makeSyntheticConfig } from "./configFactory";
+import { createJobWriter } from "./jobState";
 import { pathIsFile, ROOT_DIR, safeRunDir, writeJson } from "./localStore";
 import type { UploadMetadata } from "./uploads";
 
@@ -31,12 +32,15 @@ export async function launchSyntheticRun(
   const configPath = path.join(runDir, "launch-config.json");
   const jobPath = path.join(runDir, "job.json");
   await writeJson(configPath, config);
-  await writeJson(jobPath, {
+
+  const writer = createJobWriter(jobPath, {
     run_id: runId,
     status: "pending",
+    backend: "synthetic",
     upload_id: upload.upload_id,
     created_at: new Date().toISOString()
   });
+  await writer.advance({ status: "pending" });
 
   const stdout = openSync(path.join(runDir, "stdout.log"), "a");
   const stderr = openSync(path.join(runDir, "stderr.log"), "a");
@@ -61,34 +65,29 @@ export async function launchSyntheticRun(
     closeSync(stderr);
   }
 
-  await writeJson(jobPath, {
-    run_id: runId,
-    status: "running",
-    upload_id: upload.upload_id,
-    pid: child.pid,
-    created_at: new Date().toISOString(),
-    started_at: new Date().toISOString()
-  });
-
-  child.once("error", (error) => {
-    void writeJson(jobPath, {
-      run_id: runId,
+  // Attach both listeners in the same tick as the spawn. A failing spawn emits
+  // "error" on process.nextTick, and an unhandled "error" on a ChildProcess
+  // throws. Nothing may await between spawn() and these lines.
+  child.once("error", () => {
+    void writer.settle({
       status: "failed",
-      upload_id: upload.upload_id,
-      error: { type: error.name, message: error.message },
+      error: {
+        code: "run_process_error",
+        message: "The run process could not be started."
+      },
       completed_at: new Date().toISOString()
     });
   });
   child.once("exit", (code, signal) => {
-    void writeJson(jobPath, {
-      run_id: runId,
+    void writer.settle({
       status: code === 0 ? "completed" : "failed",
-      upload_id: upload.upload_id,
       exit_code: code,
       signal,
       completed_at: new Date().toISOString()
     });
   });
   child.unref();
-  return { runId, status: "running" as const };
+
+  await writer.advance({ status: "running", started_at: new Date().toISOString() });
+  return { runId, status: writer.snapshot().status };
 }
