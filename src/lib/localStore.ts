@@ -144,10 +144,17 @@ export async function listDirectoryNames(dirPath: string) {
 export async function readMetrics(runDir: string) {
   try {
     const text = await fs.readFile(path.join(runDir, "metrics.jsonl"), "utf-8");
-    return text
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => JSON.parse(line) as JsonObject);
+    const rows: JsonObject[] = [];
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      try {
+        rows.push(JSON.parse(line) as JsonObject);
+      } catch {
+        // A row appended while this read was in flight can be torn. Skip it
+        // rather than failing the request; the next poll picks it up whole.
+      }
+    }
+    return rows;
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT") return [];
@@ -168,7 +175,15 @@ export async function readLastMetric(runDir: string): Promise<JsonObject | null>
     const lines = text.split(/\r?\n/);
     for (let index = lines.length - 1; index >= 0; index -= 1) {
       const line = lines[index].trim();
-      if (line) return JSON.parse(line) as JsonObject;
+      if (!line) continue;
+      try {
+        return JSON.parse(line) as JsonObject;
+      } catch {
+        // The worker appends while the dashboard polls, so the final line can
+        // be torn mid-write. Fall back to the last complete row rather than
+        // failing the whole request.
+        continue;
+      }
     }
     return null;
   } catch (error) {

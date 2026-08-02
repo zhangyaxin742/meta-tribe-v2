@@ -3,6 +3,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 
+import { API_ERRORS } from "./apiErrors.ts";
 import { makeSyntheticConfig } from "./configFactory.ts";
 import { createJobWriter, type JobWriter } from "./jobState.ts";
 import {
@@ -82,10 +83,21 @@ function startChild(
     });
   });
   child.once("exit", (code, signal) => {
+    const failed = code !== 0;
     void writer.settle({
-      status: code === 0 ? "completed" : "failed",
+      status: failed ? "failed" : "completed",
       exit_code: code,
       signal,
+      // Without this a nonzero exit produced a failed run with no stated
+      // reason at all. The detail stays in stderr.log, which is not served.
+      ...(failed
+        ? {
+            error: {
+              code: "run_exited_nonzero",
+              message: API_ERRORS.run_exited_nonzero.message
+            }
+          }
+        : {}),
       completed_at: new Date().toISOString()
     });
   });

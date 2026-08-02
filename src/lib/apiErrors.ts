@@ -30,6 +30,7 @@ export const API_ERRORS = {
   run_read_failed: { status: 500, message: "Run could not be read." },
   run_start_failed: { status: 500, message: "Run could not start." },
   run_process_error: { status: 500, message: "The run process could not be started." },
+  run_exited_nonzero: { status: 500, message: "The run process exited before completing." },
   upload_failed: { status: 500, message: "Upload could not be stored." },
   artifact_read_failed: { status: 500, message: "Artifact could not be read." }
 } as const;
