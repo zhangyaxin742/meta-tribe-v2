@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { API_ERRORS, errorCodeOf, type ApiErrorCode } from "./apiErrors";
-import { logServerError } from "./serverLog";
+import { API_ERRORS, errorCodeOf, type ApiErrorCode } from "./apiErrors.ts";
+import { logServerError } from "./serverLog.ts";
 
 /** Builds a structured error response from the allowlist. */
 export function apiError(code: ApiErrorCode) {

@@ -1,14 +1,14 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { UnsupportedUploadError } from "./apiErrors";
+import { UnsupportedUploadError } from "./apiErrors.ts";
 import {
   listDirectoryNames,
   pathIsFile,
   readJson,
   safeUploadDir,
   UPLOADS_DIR
-} from "./localStore";
+} from "./localStore.ts";
 
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 

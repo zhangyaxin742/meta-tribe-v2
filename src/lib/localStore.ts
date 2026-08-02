@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { UnsafePathError } from "./apiErrors";
+import { UnsafePathError } from "./apiErrors.ts";
 
 export const ROOT_DIR = path.resolve(/*turbopackIgnore: true*/ process.cwd());
 export const UPLOADS_DIR = path.join(/*turbopackIgnore: true*/ ROOT_DIR, "uploads");
@@ -30,14 +30,48 @@ export function safeRunDir(runId: string) {
   return path.join(RUNS_DIR, runId);
 }
 
-export function safeArtifactPath(runId: string, artifactPath: string[]) {
-  const base = safeRunDir(runId);
-  const joined = path.resolve(base, ...artifactPath);
-  const resolvedBase = path.resolve(base);
-  if (joined !== resolvedBase && !joined.startsWith(resolvedBase + path.sep)) {
+/**
+ * The only run files a client may download.
+ *
+ * launch-config.json holds absolute host paths and stdout/stderr.log hold
+ * interpreter tracebacks, so serving the whole run directory leaked the same
+ * detail the error allowlist exists to withhold.
+ */
+export const RUN_ARTIFACTS = [
+  "config.resolved.yaml",
+  "metrics.jsonl",
+  "summary.json",
+  "eval_summary.json",
+  "checkpoints/final.pt",
+  "predictions/synthetic_eval.npz"
+] as const;
+
+export type RunArtifactName = (typeof RUN_ARTIFACTS)[number];
+
+function isAllowedSegment(segment: string) {
+  if (!segment || segment === "." || segment === "..") return false;
+  // Reject separators explicitly rather than relying on path.resolve, whose
+  // treatment of "\" differs between Windows and Linux.
+  return !/[/\\:\0]/.test(segment);
+}
+
+/**
+ * Throws on a malformed path and returns null for a well-formed name that is
+ * simply not served. The caller answers 404 for the latter, so the response
+ * does not confirm whether an unlisted file exists.
+ */
+export function resolveArtifactName(artifactPath: string[]): RunArtifactName | null {
+  if (!artifactPath.length || !artifactPath.every(isAllowedSegment)) {
     throw new UnsafePathError("invalid_artifact_path");
   }
-  return joined;
+  const name = artifactPath.join("/");
+  return (RUN_ARTIFACTS as readonly string[]).includes(name) ? (name as RunArtifactName) : null;
+}
+
+export function safeArtifactPath(runId: string, artifactPath: string[]) {
+  const base = safeRunDir(runId);
+  const name = resolveArtifactName(artifactPath);
+  return name === null ? null : path.join(base, ...name.split("/"));
 }
 
 export async function readJson<T = JsonObject>(filePath: string): Promise<T | null> {
@@ -103,29 +137,17 @@ export async function readMetrics(runDir: string) {
 }
 
 export async function artifactManifest(runDir: string) {
-  const candidates = [
-    "config.resolved.yaml",
-    "metrics.jsonl",
-    "summary.json",
-    "eval_summary.json",
-    path.join("checkpoints", "final.pt"),
-    path.join("predictions", "synthetic_eval.npz")
-  ];
   const artifacts = [];
-  for (const relPath of candidates) {
-    const fullPath = path.join(runDir, relPath);
+  for (const name of RUN_ARTIFACTS) {
+    const fullPath = path.join(runDir, ...name.split("/"));
     try {
       const stat = await fs.stat(fullPath);
       if (stat.isFile()) {
-        artifacts.push({
-          name: relPath.replaceAll("\\", "/"),
-          size: stat.size,
-          updated_at: stat.mtime.toISOString()
-        });
+        artifacts.push({ name, size: stat.size, updated_at: stat.mtime.toISOString() });
       }
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
-      if (code !== "ENOENT") throw error;
+      if (code !== "ENOENT" && code !== "ENOTDIR") throw error;
     }
   }
   return artifacts;

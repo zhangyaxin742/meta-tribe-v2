@@ -3,11 +3,11 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 
-import { makeSyntheticConfig } from "./configFactory";
-import { createJobWriter } from "./jobState";
-import { pathIsFile, ROOT_DIR, safeRunDir, writeJson } from "./localStore";
-import type { RunOverrides } from "./runOverrides";
-import type { UploadMetadata } from "./uploads";
+import { makeSyntheticConfig } from "./configFactory.ts";
+import { createJobWriter } from "./jobState.ts";
+import { pathIsFile, ROOT_DIR, safeRunDir, writeJson } from "./localStore.ts";
+import type { RunOverrides } from "./runOverrides.ts";
+import type { UploadMetadata } from "./uploads.ts";
 
 function pythonPathEnvironment() {
   const current = process.env.PYTHONPATH;

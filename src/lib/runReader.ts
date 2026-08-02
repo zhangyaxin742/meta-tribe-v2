@@ -7,7 +7,7 @@ import {
   readMetrics,
   RUNS_DIR,
   safeRunDir
-} from "./localStore";
+} from "./localStore.ts";
 
 export async function readRun(runId: string) {
   const runDir = safeRunDir(runId);

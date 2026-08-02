@@ -1,7 +1,7 @@
 import path from "node:path";
 
-import { RUNS_DIR } from "./localStore";
-import { NUM_HEADS, type RunOverrides } from "./runOverrides";
+import { RUNS_DIR } from "./localStore.ts";
+import { NUM_HEADS, type RunOverrides } from "./runOverrides.ts";
 
 export function makeSyntheticConfig(
   runId: string,

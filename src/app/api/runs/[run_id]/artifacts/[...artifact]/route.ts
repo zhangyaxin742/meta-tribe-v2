@@ -28,6 +28,7 @@ export async function GET(_request: Request, context: Context) {
     const { run_id: runId, artifact } = await context.params;
     if (!artifact.length) return apiError("artifact_not_found");
     const filePath = safeArtifactPath(runId, artifact);
+    if (filePath === null) return apiError("artifact_not_found");
     const stat = await fs.stat(filePath);
     if (!stat.isFile()) return apiError("artifact_not_found");
     const filename = path.basename(filePath).replaceAll('"', "");
