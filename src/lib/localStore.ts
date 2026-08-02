@@ -1,11 +1,23 @@
+import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { UnsafePathError } from "./apiErrors.ts";
 
-export const ROOT_DIR = path.resolve(/*turbopackIgnore: true*/ process.cwd());
-export const UPLOADS_DIR = path.join(/*turbopackIgnore: true*/ ROOT_DIR, "uploads");
-export const RUNS_DIR = path.join(/*turbopackIgnore: true*/ ROOT_DIR, "runs");
+// This module reads and writes the local run store, so it must never reach a
+// client bundle. next.config.mjs pins outputFileTracingRoot, which is what
+// actually scopes the build trace; a turbopackIgnore pragma would not, since
+// it only applies to dynamic import().
+if (typeof window !== "undefined") {
+  throw new Error("localStore is server-only.");
+}
+
+// Each runtime directory is joined to a literal subfolder in one expression.
+// Deriving them from a bare path.resolve(process.cwd()) left the build tracer
+// unable to scope the read, so it traced the entire project.
+export const ROOT_DIR = process.cwd();
+export const UPLOADS_DIR = path.join(process.cwd(), "uploads");
+export const RUNS_DIR = path.join(process.cwd(), "runs");
 
 export type JsonObject = Record<string, unknown>;
 
@@ -86,9 +98,16 @@ export async function readJson<T = JsonObject>(filePath: string): Promise<T | nu
 }
 
 export async function writeJson(filePath: string, payload: unknown) {
-  const temporaryPath = `${filePath}.${process.pid}.tmp`;
-  await fs.writeFile(temporaryPath, JSON.stringify(payload, null, 2), "utf-8");
-  await fs.rename(temporaryPath, filePath);
+  // The temp name must be unique per call: a pid-only suffix let two
+  // concurrent writes to the same path interleave and truncate each other.
+  const temporaryPath = `${filePath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(temporaryPath, JSON.stringify(payload, null, 2), "utf-8");
+    await fs.rename(temporaryPath, filePath);
+  } catch (error) {
+    await fs.rm(temporaryPath, { force: true }).catch(() => {});
+    throw error;
+  }
 }
 
 export async function pathIsFile(filePath: string) {

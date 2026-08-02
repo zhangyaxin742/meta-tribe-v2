@@ -1,12 +1,13 @@
 import os from "node:os";
-import path from "node:path";
 
 const SENSITIVE_KEY = /(TOKEN|SECRET|KEY|PASSWORD|CREDENTIAL)/i;
 const MAX_DETAIL_LENGTH = 2000;
 
 function replacements() {
+  // process.cwd() is already absolute; wrapping it in path.resolve added
+  // nothing and left the build tracer unable to scope this module.
   const pairs: Array<[string, string]> = [
-    [path.resolve(process.cwd()), "<root>"],
+    [process.cwd(), "<root>"],
     [os.homedir(), "<home>"],
     [os.tmpdir(), "<tmp>"]
   ];
