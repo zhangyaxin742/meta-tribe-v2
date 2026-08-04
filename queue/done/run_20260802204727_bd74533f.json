@@ -1,0 +1,24 @@
+{
+  "run_id": "run_20260802204727_bd74533f",
+  "sequence": 1,
+  "attempt": 0,
+  "payload": {
+    "schema": "tribe_inference.request/1",
+    "request_id": "req_run_20260802204727_bd74533f",
+    "run_id": "run_20260802204727_bd74533f",
+    "backend": "visualization_fixture",
+    "created_at": "2026-08-02T20:47:27.343Z",
+    "options": {
+      "timesteps": 12
+    },
+    "stimulus": {
+      "path": "C:\\Users\\liliy\\Downloads\\meta-tribe-v2\\uploads\\upload_20260802204727_5be3a98c\\source.txt",
+      "sha256": "b442ae2db118aeee56a75c3a6e99b2ef7bec15cfdc737955297b96adb804b492",
+      "media_type": "text",
+      "size_bytes": 16,
+      "duration_seconds": null
+    }
+  },
+  "worker_id": "DESKTOP-7FGTPRE-2232",
+  "settled_at": 1785703650.4107146
+}
