@@ -157,3 +157,49 @@ wrong, every value renders on the wrong side of the brain and the result looks
 entirely plausible - which is exactly the failure that must never ship. If you
 hit this, confirm the ordering against the official implementation and record
 the evidence before changing `verify_index_order`.
+
+---
+
+# Appendix: where to download the mesh and model assets
+
+Short answer: one pip install and one function call gets you everything PR 3 needs. But there's a provenance catch worth knowing before you commit the assets, and I found something that changes the PR 2 picture.
+
+## For the mesh (what PR 3 needs)
+
+Easiest path, in a throwaway venv — nilearn never becomes a project dependency, it just generates the `.bin` files once:
+
+```bash
+python -m venv .venv-mesh && .venv-mesh/bin/pip install nilearn
+python -c "
+from nilearn.datasets import fetch_surf_fsaverage
+fs = fetch_surf_fsaverage('fsaverage5')
+print(fs.infl_left, fs.infl_right, fs.sulc_left, fs.sulc_right, sep='\n')"
+```
+
+That's ~10–20 MB and gives you exactly the four things the conversion script wants. Three sources are viable:
+
+| Source | Gets you | Format | Catch |
+|---|---|---|---|
+| **nilearn** `fetch_surf_fsaverage('fsaverage5')` | inflated, pial, white, sphere, sulc, curv | GIFTI `.gii` | Licence documented as *"unknown"* |
+| **TemplateFlow** `tpl-fsaverage` `den-10k` | pial, white, sphere, sulc, curv | GIFTI `.gii` | **No `inflated`** at den-10k in the file listing |
+| **FreeSurfer** direct | everything, canonical | FreeSurfer binary | Free registration, ~10 GB installer |
+
+I'd use nilearn. TemplateFlow has much better provenance hygiene (BIDS-named, versioned, proper repo) but its den-10k set appears to ship `pial`/`white`/`sphere` and not `inflated`, and inflated is what the official TRIBE demo renders on. FreeSurfer is canonical but you'd download 10 GB to extract about 8 MB.
+
+One thing this changes on my side: I'd planned a dependency-free FreeSurfer *binary* reader. nilearn and TemplateFlow both hand you GIFTI, which is XML + base64 + optional gzip — still parseable with only the standard library, just a different reader. Tell me which source you use and I'll write the matching one.
+
+**The provenance catch.** The plan has a stop condition: don't commit mesh assets if source, licence, and provenance can't be established. nilearn lists fsaverage5's licence as *unknown* and says to cite [Fischl et al. 1999](https://nilearn.github.io/dev/modules/description/fsaverage5.html). That's normal for this template — everyone redistributes it — but "unknown" is not the same as "cleared", and the manifest has a `license` field that will say so. If you want that airtight, TemplateFlow is the better-documented origin and it's worth checking whether its `hemi-*_den-10k_inflated` file exists before ruling it out. Your call; I'll record whatever you choose honestly rather than writing "MIT" and moving on.
+
+## Something I found that matters more
+
+I checked the [official model card](https://huggingface.co/facebook/tribev2) to confirm hemisphere ordering. **It does not state it.** It says predictions "live on the fsaverage5 cortical mesh (~20k vertices)" and gives the shape as `(n_timesteps, n_vertices)` — and nothing about which indices are left.
+
+Third-party write-ups do claim the first 10,242 are left, and that's almost certainly right, but it isn't sourced from Meta's own card. That's exactly the claim my worker refuses to act on: it raises `ordering_unverified` and won't publish rather than record `hemisphere_order_verified: false` and ship a map that might be mirrored. So the authoritative place to settle it is the [tribev2 repo](https://github.com/facebookresearch/tribev2) source or the [demo notebook](https://github.com/facebookresearch/tribev2/blob/main/tribe_demo.ipynb) — whatever it does to split `predictions` across the two hemispheres before plotting. If you're grabbing files anyway, that's the one line worth reading, and I can wire `verify_index_order` to it.
+
+## Anything else to download
+
+For PR 3, no — the mesh is all of it, under 20 MB, and it's the last thing blocking the renderer.
+
+For PR 2's real gate on the GPU box, it's all in [the runbook](docs/runbooks/official-inference-environment.md), but the two that bite are **gated LLaMA access on Hugging Face** (request it first, approval isn't instant, and it's the most likely thing to cost you a day) and **disk** — the checkpoint plus encoder stack is tens of gigabytes, so size the volume before the first `from_pretrained` rather than after it dies halfway. Everything else is `ffmpeg`, an HF token, and torch installed *before* `tribev2` so pip doesn't quietly resolve a CPU-only build.
+
+Sources: [nilearn fsaverage5](https://nilearn.github.io/dev/modules/description/fsaverage5.html) · [nilearn fetch_surf_fsaverage](https://nilearn.github.io/dev/modules/generated/nilearn.datasets.fetch_surf_fsaverage.html) · [tpl-fsaverage](https://github.com/templateflow/tpl-fsaverage) · [facebook/tribev2](https://huggingface.co/facebook/tribev2) · [facebookresearch/tribev2](https://github.com/facebookresearch/tribev2)
