@@ -251,6 +251,51 @@ th {
   background: #fbfcfb;
 }
 
+.backend-choice {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.backend-choice legend {
+  padding: 0 6px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.backend {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.backend.selected {
+  background: rgba(23, 107, 93, 0.08);
+}
+
+.backend > span {
+  display: block;
+}
+
+.backend .muted {
+  display: block;
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+
+.checkbox {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 0.9rem;
+}
+
 .artifact-list {
   display: grid;
   gap: 8px;
@@ -276,6 +321,40 @@ th {
   padding: 12px;
 }
 
+.section-gap {
+  margin-top: 18px;
+}
+
+.detail-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.definition-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.definition-grid div {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.definition-grid dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.definition-grid dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 820px) {
   .shell {
     padding: 18px;
@@ -288,6 +367,10 @@ th {
   }
 
   .metric-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .definition-grid {
     grid-template-columns: 1fr;
   }
 }

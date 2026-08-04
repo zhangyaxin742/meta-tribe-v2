@@ -1,0 +1,27 @@
+# Official TRIBE v2 inference environment.
+#
+# Deliberately separate from pyproject.toml. The brainencoder package stays
+# numpy-only so the synthetic pipeline and the browser tests keep running on a
+# CPU-only host; this file describes the heavy environment the real checkpoint
+# needs.
+#
+# Install into its own Python 3.11 or 3.12 virtual environment, and install
+# torch FIRST, matched to the driver's CUDA version - see
+# docs/runbooks/official-inference-environment.md.
+#
+# Unpinned on purpose: the correct torch build depends on the host driver, and
+# tribev2's own pins are authoritative for the rest. Pin this file to exact
+# versions once a real run has succeeded and the versions are known good.
+
+# Install separately, before this file:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+torch
+
+# Meta's official implementation and its multimodal feature extractors.
+tribev2
+
+# Model download and gated-access handling.
+huggingface_hub
+
+# Prediction handling on the worker side.
+numpy>=1.24
